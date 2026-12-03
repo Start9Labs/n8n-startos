@@ -4,7 +4,10 @@ n8n is a self-hosted workflow automation tool. Build automations visually, conne
 
 ## Documentation
 
-- [n8n documentation](https://docs.n8n.io/) — the upstream guide to building workflows, nodes, and credentials.
+- [Building workflows](https://docs.n8n.io/build/) — the upstream guide to workflows, nodes, data, expressions, code and AI.
+- [Administering n8n](https://docs.n8n.io/administer/) — users and access, credentials, environments and source control, logging.
+
+The reference pages for n8n's individual integrations (each app, service and trigger node) are not included here. Find them at [docs.n8n.io/integrations](https://docs.n8n.io/integrations/).
 
 ## What you get on StartOS
 
