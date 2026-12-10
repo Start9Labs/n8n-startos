@@ -62,7 +62,7 @@ export const resetOwnerPassword = sdk.Action.withoutInput(
       effects,
       { imageId: 'n8n' },
       sdk.Mounts.of().mountVolume({
-        volumeId: 'main',
+        volume: sdk.volumes.main,
         subpath: null,
         mountpoint: dataDir,
         readonly: false,

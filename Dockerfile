@@ -1,7 +1,7 @@
 ARG IMAGE
 
 # The runtime image has no package manager, so a fixed bundle comes from Alpine.
-FROM alpine:3.24 AS ca
+FROM alpine:3.25 AS ca
 RUN apk add --no-cache ca-certificates \
  && if [ -f /etc/ssl/certs/ca-certificates.crt.apk-new ]; then mv /etc/ssl/certs/ca-certificates.crt.apk-new /etc/ssl/certs/ca-certificates.crt; fi \
  && ! grep -q MIICTjCCAdOgAwIBAgIKPPYHqWhwDtqLhDAKBggqhkjOPQQDAzBr /etc/ssl/certs/ca-certificates.crt
