@@ -4,12 +4,13 @@ const upstreamChangelogUrl =
   'https://github.com/n8n-io/n8n/blob/n8n%403.5.6/CHANGELOG.md'
 
 export const current = VersionInfo.of({
-  version: '3.5.6:0',
+  version: '3.5.6:1',
   releaseNotes: {
     en_US: `Updated n8n to 3.5.6.
 
 **Features**
 
+- The new **Connect Local Services** action connects n8n to Strata, llama.cpp, vLLM, Ollama or SearXNG on the same server and creates the n8n credentials for you, with no address or API key to type.
 - Agents support guardrails and human approval of tool calls.
 - Custom MCP servers get a tool editor with AI-generated or fixed inputs. There is a new Custom Model Endpoint node.
 - Postgres can list schemas and tables. MySQL table operations let you choose a database.
@@ -26,6 +27,7 @@ export const current = VersionInfo.of({
 
 **Novedades**
 
+- La nueva acción **Conectar servicios locales** conecta n8n a Strata, llama.cpp, vLLM, Ollama o SearXNG en el mismo servidor y crea las credenciales de n8n por ti, sin escribir ninguna dirección ni clave de API.
 - Los agentes incorporan salvaguardas y aprobación humana de las llamadas a herramientas.
 - Los servidores MCP personalizados incorporan un editor de herramientas con entradas generadas por IA o valores fijos. También hay un nuevo nodo Custom Model Endpoint.
 - Postgres permite enumerar esquemas y tablas. Las operaciones de MySQL sobre tablas permiten elegir la base de datos.
@@ -42,6 +44,7 @@ export const current = VersionInfo.of({
 
 **Neue Funktionen**
 
+- Die neue Aktion **Lokale Dienste verbinden** verbindet n8n mit Strata, llama.cpp, vLLM, Ollama oder SearXNG auf demselben Server und legt die n8n-Zugangsdaten für Sie an, ohne dass Sie eine Adresse oder einen API-Schlüssel eingeben müssen.
 - Agenten unterstützen Schutzregeln und die manuelle Freigabe von Tool-Aufrufen.
 - Eigene MCP-Server erhalten einen Tool-Editor mit KI-generierten oder festen Eingaben. Der Knoten Custom Model Endpoint ist neu.
 - Postgres kann Schemas und Tabellen auflisten. Bei MySQL-Tabellenoperationen lässt sich die Datenbank auswählen.
@@ -58,6 +61,7 @@ export const current = VersionInfo.of({
 
 **Nowe funkcje**
 
+- Nowa akcja **Połącz usługi lokalne** łączy n8n ze Strata, llama.cpp, vLLM, Ollama lub SearXNG na tym samym serwerze i tworzy poświadczenia n8n bez wpisywania adresu ani klucza API.
 - Agenci obsługują zabezpieczenia i ręczne zatwierdzanie wywołań narzędzi.
 - Własne serwery MCP zyskały edytor narzędzi z danymi wejściowymi generowanymi przez AI lub ze stałymi wartościami. Dodano węzeł Custom Model Endpoint.
 - Postgres może wyświetlać schematy i tabele. Operacje na tabelach MySQL pozwalają wybrać bazę danych.
@@ -74,6 +78,7 @@ export const current = VersionInfo.of({
 
 **Nouveautés**
 
+- La nouvelle action **Connecter des services locaux** connecte n8n à Strata, llama.cpp, vLLM, Ollama ou SearXNG sur le même serveur et crée les identifiants n8n pour vous, sans adresse ni clé API à saisir.
 - Les agents prennent en charge les garde-fous et l’approbation humaine des appels d’outils.
 - Les serveurs MCP personnalisés disposent d’un éditeur d’outils avec des entrées générées par l’IA ou des valeurs fixes. Le nœud Custom Model Endpoint fait son apparition.
 - Postgres peut lister les schémas et les tables. Les opérations sur les tables MySQL permettent de choisir la base de données.

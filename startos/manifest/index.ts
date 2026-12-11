@@ -10,7 +10,7 @@ export const manifest = setupManifest({
   marketingUrl: 'https://n8n.io',
   donationUrl: null,
   description: { short, long },
-  volumes: ['main'],
+  volumes: ['main', 'startos'],
   images: {
     n8n: {
       source: {
