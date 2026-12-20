@@ -3,7 +3,8 @@ import { configJson } from './fileModels/config.json'
 import { i18n } from './i18n'
 import { primaryUrl } from './primaryUrl'
 import { sdk } from './sdk'
-import { dataDir, uiPort } from './utils'
+import { webhooksUrl } from './webhooksUrl'
+import { dataDir, uiPort, webhooksPort } from './utils'
 
 export const main = sdk.setupMain(async ({ effects }) => {
   console.info(i18n('Starting n8n!'))
@@ -39,11 +40,18 @@ export const main = sdk.setupMain(async ({ effects }) => {
 
   // Without these, n8n builds its public links from N8N_PROTOCOL/N8N_HOST/
   // N8N_PORT — http://localhost:5678 behind the StartOS proxy.
-  const url = await primaryUrl.bestUsable(effects).const()
-  if (url) {
-    env.N8N_WEBHOOK_URL = url
-    env.N8N_EDITOR_BASE_URL = url
-  }
+  //
+  // The two are chosen separately. The editor base is always a Web UI address:
+  // it also builds the OAuth redirect, the JWKS URI, the SSO callbacks and the
+  // password-reset link, none of which belong on a webhook-only host. The
+  // webhook base follows the Webhooks choice when there is one, and falls back
+  // to the editor base so that an install which has never chosen still shows a
+  // real address rather than n8n's localhost default.
+  const editorBaseUrl = await primaryUrl.bestUsable(effects).const()
+  const webhookBaseUrl =
+    (await webhooksUrl.bestUsable(effects).const()) ?? editorBaseUrl
+  if (webhookBaseUrl) env.N8N_WEBHOOK_URL = webhookBaseUrl
+  if (editorBaseUrl) env.N8N_EDITOR_BASE_URL = editorBaseUrl
 
   // SMTP enables n8n's email features — most importantly the "Forgot password"
   // reset flow. Resolved from the Configure SMTP action (system or custom).
@@ -90,6 +98,21 @@ export const main = sdk.setupMain(async ({ effects }) => {
     'n8n-sub',
   )
 
+  // The Webhooks listener. It mounts no volume and reads no config: it holds no
+  // credential, no workflow data and nothing of the user's, so there is nothing
+  // here to back up, nothing to lose on uninstall, and nothing for a bug in it
+  // to corrupt. Its whole behaviour is the packaged rule set.
+  const webhooksProxySub = sdk.SubContainer.of(
+    effects,
+    { imageId: 'webhooks-proxy' },
+    sdk.Mounts.of().mountAssets({
+      subpath: 'webhooks-nginx.conf',
+      mountpoint: '/etc/nginx/conf.d/default.conf',
+      type: 'file',
+    }),
+    'webhooks-proxy-sub',
+  )
+
   return sdk.Daemons.of(effects)
     .addOneshot('chown', {
       subcontainer: n8nContainer,
@@ -128,5 +151,52 @@ export const main = sdk.setupMain(async ({ effects }) => {
         },
       },
       requires: ['chown'],
+    })
+    .addDaemon('webhooks-proxy', {
+      subcontainer: webhooksProxySub,
+      exec: {
+        // Named explicitly rather than through the image entrypoint: the nginx
+        // entrypoint only substitutes templates and execs its arguments, and
+        // this package has no templates to substitute.
+        command: ['nginx', '-g', 'daemon off;'],
+      },
+      ready: {
+        display: i18n('Webhooks'),
+        gracePeriod: 30_000,
+        // Probes the root, which the rule set denies, and requires the denial.
+        // It never touches /webhook/ or any path a workflow owns, so checking
+        // health cannot start an execution, send mail or create a record.
+        //
+        // What a 404 proves is that this listener is up and refusing. It says
+        // nothing about whether a webhook is registered or a workflow runs —
+        // the root would answer 200 from n8n's editor if the allow-list ever
+        // stopped being applied, so a widened listener fails here rather than
+        // passing quietly.
+        fn: async () => {
+          const denied = await fetch(`http://127.0.0.1:${webhooksPort}/`, {
+            signal: AbortSignal.timeout(1000),
+          })
+            .then(async (response) => {
+              await response.text()
+              return response.status
+            })
+            .catch(() => null)
+
+          return denied === 404
+            ? {
+                result: 'success',
+                message: i18n('The Webhooks listener is running'),
+              }
+            : {
+                result: 'failure',
+                message: i18n(
+                  'The Webhooks listener is not refusing requests as it should, so it is not serving webhooks either',
+                ),
+              }
+        },
+      },
+      // After n8n, never before: the proxy forwards to n8n's port, and starting
+      // first would only produce a run of refused connections at boot.
+      requires: ['primary'],
     })
 })

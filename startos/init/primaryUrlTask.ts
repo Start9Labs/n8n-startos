@@ -3,6 +3,6 @@ import { primaryUrl } from '../primaryUrl'
 
 export const primaryUrlTask = primaryUrl.setupTask('important', {
   reason: i18n(
-    'Choose the address n8n puts in webhook URLs and in the links of the emails it sends',
+    'Choose the address n8n uses for the links in its emails and, until you choose a Webhooks address, for your webhook URLs',
   ),
 })

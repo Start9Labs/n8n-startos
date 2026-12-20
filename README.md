@@ -35,17 +35,18 @@
 
 ## Image and Container Runtime
 
-One upstream image, built through the root `Dockerfile`: a temporary layer that replaces its CA store with a fixed Alpine bundle and sets `NODE_OPTIONS=--use-openssl-ca`. It comes out once upstream ships an image with a fixed store.
+Two images. n8n's upstream image is built through the root `Dockerfile`: a temporary layer that replaces its CA store with a fixed Alpine bundle and sets `NODE_OPTIONS=--use-openssl-ca`. It comes out once upstream ships an image with a fixed store. The Webhooks listener runs the official nginx image, pinned by digest.
 
-| Property      | Value                      |
-| ------------- | -------------------------- |
-| Image         | `n8nio/n8n` + `Dockerfile` |
-| Architectures | x86_64, aarch64            |
-| Command       | The image's own entrypoint |
+| Property      | `n8n`                      | `webhooks-proxy`                  |
+| ------------- | -------------------------- | --------------------------------- |
+| Image         | `n8nio/n8n` + `Dockerfile` | `nginx:1.30.9-alpine` (by digest) |
+| Architectures | x86_64, aarch64            | x86_64, aarch64                   |
+| Command       | The image's own entrypoint | `nginx -g 'daemon off;'`          |
 
-| Subcontainer | Purpose                                  |
-| ------------ | ---------------------------------------- |
-| `n8n-sub`    | The only daemon — the one to `attach` to |
+| Subcontainer         | Purpose                                                  |
+| -------------------- | -------------------------------------------------------- |
+| `n8n-sub`            | n8n itself — the one to `attach` to                      |
+| `webhooks-proxy-sub` | The Webhooks listener; `assets/webhooks-nginx.conf` only |
 
 One oneshot runs first: the volume arrives owned by root, and the image runs the application as an unprivileged user that has to own its own data directory.
 
@@ -61,12 +62,12 @@ One volume, holding everything.
 
 Paths are relative to `/data`.
 
-| Path              | Written by  | Holds                                     |
-| ----------------- | ----------- | ----------------------------------------- |
-| `database.sqlite` | n8n         | Workflows, credentials, executions, users |
-| `.n8n/config`     | n8n         | The encryption key                        |
+| Path              | Written by  | Holds                                                           |
+| ----------------- | ----------- | --------------------------------------------------------------- |
+| `database.sqlite` | n8n         | Workflows, credentials, executions, users                       |
+| `.n8n/config`     | n8n         | The encryption key                                              |
 | `.n8n/storage/`   | n8n         | Workflow files, filesystem execution data, and chat attachments |
-| `config.json`     | The actions | The SMTP settings, primary URL and Chat switch |
+| `config.json`     | The actions | The SMTP settings, primary URL and Chat switch                  |
 
 **The encryption key is the important file.** Every credential in the database is encrypted with it, and it is generated on first start — so the database alone is not enough to recover anything. Both live on this volume, which is what makes the backup sufficient and also what makes it sensitive.
 
@@ -92,25 +93,62 @@ None.
 
 ## Network Access and Interfaces
 
-One interface.
+Two interfaces on separate hosts.
 
-| Interface | Id   | Type | Port | Description                             |
-| --------- | ---- | ---- | ---- | --------------------------------------- |
-| Web UI    | `ui` | ui   | 5678 | The workflow editor and everything else |
+| Interface | Id         | Type | Port | Host             | Description                                           |
+| --------- | ---------- | ---- | ---- | ---------------- | ----------------------------------------------------- |
+| Web UI    | `ui`       | ui   | 5678 | `ui-multi`       | The workflow editor, REST API, and everything else    |
+| Webhooks  | `webhooks` | api  | 5680 | `webhooks-multi` | Production webhooks only — no editor, no sign-in page |
 
-Bound on the `ui-multi` MultiHost over HTTP and not masked. **n8n's own login gates it**, and StartOS adds no gate of its own.
+The two are on separate hosts so that a public domain attached to Webhooks cannot accidentally appear on the Web UI binding. StartOS creates LAN addresses for both by default; public addresses are off until the owner enables them.
 
-**The session cookie's `Secure` flag is deliberately turned off.** StartOS fronts the interface with its own reverse proxy and publishes addresses that a browser does not treat as secure origins; a `Secure` cookie would never be sent back over those, and the symptom would be a login that appears to succeed and then bounces straight back to the login screen.
+### Web UI
 
-**n8n is told it sits behind one proxy hop** (`N8N_PROXY_HOPS=1`). The StartOS proxy adds `X-Forwarded-For`; with the hop declared, Express takes the client address from that header, so n8n's per-IP login rate limit applies per client rather than lumping everyone behind the proxy together. Without it, every rate-limited request logs `ERR_ERL_UNEXPECTED_X_FORWARDED_FOR` with a stack trace — noisy, but not a failure: the request still goes through. The session cookie's `Secure` flag comes from `N8N_SECURE_COOKIE`, not from the forwarded protocol, so this setting does not interact with the cookie rule above.
+Bound on the `ui-multi` MultiHost over HTTP and not masked. **n8n's own login gates it**, and StartOS adds no gate of its own. It still serves its normal routes — editor, REST API, webhooks, forms, health — wherever it is reachable.
 
-**The URLs n8n hands out are set explicitly, not inferred.** Left alone, n8n composes them from `N8N_PROTOCOL`/`N8N_HOST`/`N8N_PORT`, which behind the StartOS proxy yields `http://localhost:5678` — correct inside the container and meaningless to an external service being handed a webhook, or to someone clicking a password-reset link. The package passes the chosen address as both `N8N_WEBHOOK_URL` and `N8N_EDITOR_BASE_URL`.
+### Webhooks
+
+A lightweight **nginx** sidecar on its own port forwards only the production webhook prefix to n8n and denies everything else with an empty 404. It mounts no volume, reads no config, and holds no credential — its whole behaviour is the packaged ruleset (`assets/webhooks-nginx.conf`).
+
+**Allowed path:** `/webhook/` (all HTTP methods). Everything else — `/`, `/signin`, `/rest/`, `/healthz`, `/webhook-test/`, `/form/`, `/mcp/`, UI assets — gets an empty-body 404 from the proxy itself, never forwarded to n8n.
+
+**Limits:**
+
+| Limit             | Value               | Reasoning                                                   |
+| ----------------- | ------------------- | ----------------------------------------------------------- |
+| Rate              | 10 req/s per client | n8n has no built-in webhook rate limit                      |
+| Burst             | 20                  | Allows short spikes without queuing                         |
+| Body cap          | 16,000,000 bytes    | ≤ n8n's `N8N_PAYLOAD_SIZE_MAX=16` (MiB); never accepts more |
+| Read/send timeout | 300 s               | A slow workflow is not cut off mid-response                 |
+
+A request over the rate gets `429`, and an oversized body `413`. Responses are not buffered, so a webhook in n8n's streaming response mode reaches the caller as n8n writes it.
+
+**Client address:** StartOS connects to the container from its own proxy address, not the client's. The nginx `realip` module extracts the real client IP from StartOS's `X-Forwarded-For` header (which the platform generates after stripping any client-supplied value), so the rate limiter enforces per-client. The forwarded `X-Forwarded-For`, `X-Real-IP`, and `X-Forwarded-Proto` headers are passed through to n8n unappended, keeping the single-hop chain that `N8N_PROXY_HOPS=1` expects.
+
+**Denied routes do not consume the rate-limit allowance.** The path guard runs in nginx's rewrite phase, before the rate limiter's preaccess phase.
+
+### Shared settings
+
+**The session cookie's `Secure` flag is deliberately turned off.** StartOS fronts the interfaces with its own reverse proxy and publishes addresses that a browser does not treat as secure origins; a `Secure` cookie would never be sent back over those, and the symptom would be a login that appears to succeed and then bounces straight back to the login screen.
+
+**n8n is told it sits behind one proxy hop** (`N8N_PROXY_HOPS=1`). The StartOS proxy adds `X-Forwarded-For`; with the hop declared, Express takes the client address from that header, so n8n's per-IP login rate limit applies per client rather than lumping everyone behind the proxy together. This one setting serves both paths: the UI is one hop from StartOS, and the Webhooks proxy passes the platform's header through unchanged so n8n still sees one hop.
+
+### URL settings
+
+**The URLs n8n hands out are set explicitly, not inferred.** Left alone, n8n composes them from `N8N_PROTOCOL`/`N8N_HOST`/`N8N_PORT`, which behind the StartOS proxy yields `http://localhost:5678` — correct inside the container and meaningless to an external service being handed a webhook, or to someone clicking a password-reset link.
+
+The two are chosen independently:
+
+| Env var               | Source                                               | Used for                                                                                            |
+| --------------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `N8N_EDITOR_BASE_URL` | **Set Primary URL** (Web UI interface)               | OAuth redirect, password-reset emails, editor links                                                 |
+| `N8N_WEBHOOK_URL`     | **Set Webhooks URL** or falls back to the editor URL | Production webhook URLs shown in the editor; also form, Wait-resume and approval, MCP and test URLs |
 
 `N8N_WEBHOOK_URL` is the current name; the older `WEBHOOK_URL` still works but makes n8n log a deprecation warning on every start. n8n normalizes each itself — appending a trailing slash to the webhook base, stripping one from the editor base — so the same raw address is correct for both.
 
 **`N8N_EDITOR_BASE_URL` reaches past the editor.** `/rest/settings` builds `urlBaseEditor`, `oauthCallbackUrls`, and `jwksUri` from one instance base URL, so the **OAuth Redirect URL** n8n tells you to register with Google, Slack, or any other OAuth provider is the primary URL plus `/rest/oauth2-credential/callback`. An OAuth credential can only be authorized if that address is one the provider can reach.
 
-Which address that is comes from the **Set Primary URL** action. While none is chosen, or the chosen hostname is not one of the interface's addresses, the package passes the preferred published address instead (a public domain, HTTPS first, then `.local`, then the first offered address) without overwriting the choice, and returns to it when it is published again. **Open UI opens the same address**, falling back to StartOS's usual choice when it is not available. **A workflow triggered by an external service still needs an address that service can actually reach**, which remains a StartOS address decision: picking a `.local` address as primary does not make it reachable from the internet.
+Which address each is comes from the respective action. While none is chosen, or the chosen hostname is not one of the interface's addresses, the package passes the preferred published address instead (a public domain, HTTPS first, then `.local`, then the first offered address) without overwriting the choice, and returns to it when it is published again. The Webhooks URL has `fallback: false` — it resolves to `null` until the owner chooses, and `setupMain` falls back to the editor URL. **Open UI opens the Web UI's address**, falling back to StartOS's usual choice when it is not available. **A workflow triggered by an external service still needs an address that service can actually reach**, which remains a StartOS address decision: picking a `.local` address as primary does not make it reachable from the internet.
 
 ## Installation and First-Run Flow
 
@@ -120,20 +158,20 @@ Install seeds the configuration with SMTP disabled. No credential is generated h
 
 **The owner account is created in the interface**, on first visit: n8n asks for an email address and a password, and that account owns the instance. Until it exists, the service is running and reachable but has nothing in it — and the password-reset action has nothing to reset.
 
-The daemon carries a generous grace period, because a first start initializes the database and generates the encryption key before it answers.
+The n8n daemon carries a generous grace period, because a first start initializes the database and generates the encryption key before it answers.
 
 ## Actions
 
-Four actions.
+Six actions.
 
 ### Set Primary URL
 
-Chooses which of the published addresses n8n treats as its own.
+Chooses which Web UI address n8n treats as its own.
 
-- **What it changes:** `primaryUrl` in the configuration, which becomes `N8N_WEBHOOK_URL` and `N8N_EDITOR_BASE_URL`.
+- **What it changes:** `primaryUrl` in the configuration, which becomes `N8N_EDITOR_BASE_URL` (and `N8N_WEBHOOK_URL` when no Webhooks URL is chosen).
 - **Cost:** the service restarts, since the value becomes environment.
 - **Repeat safety:** idempotent, and pre-filled with the current choice, or the preferred published address when there is none. Built by `sdk.setupPrimaryUrl`; the options are read live from the interface, so an address added after install shows up without any further change.
-- **Why it matters:** it is what makes a webhook URL copied out of the editor work when an external service calls it, what makes the OAuth Redirect URL n8n asks you to register with a provider a real address, and what makes the link in a password-reset email land somewhere real.
+- **Why it matters:** it is what makes the OAuth Redirect URL n8n asks you to register with a provider a real address, what makes the link in a password-reset email land somewhere real, and — until you choose a Webhooks URL — what makes a webhook URL copied out of the editor work when an external service calls it.
 
 **An already-open editor tab keeps showing the old URL until it is reloaded.** The frontend hydrates `urlBaseWebhook`/`urlBaseEditor` into an in-memory store once at app initialization, guarded by an `initialized` flag, so a live tab never re-fetches them — and its hardcoded client-side fallback is `http://localhost:5678/`. The server is serving the new value immediately; only the loaded page is stale. A browser reload fixes it (signing out and back in does the same thing, by re-initializing the app, not because the session matters).
 
@@ -173,6 +211,27 @@ Turns n8n's Chat section on or off; the label shows what running it will do.
 - **Cost:** the service restarts, since the value becomes environment. Chats, agents and messages stay in the database either way.
 - **Asks for confirmation first.** n8n has deprecated Chat, logs a warning at startup while it is on, and removes it in n8n 4.
 
+### Set Webhooks URL
+
+Chooses which Webhooks interface address n8n puts in the production webhook URLs it shows in the editor.
+
+- **What it changes:** `webhooksUrl` in the configuration, which becomes `N8N_WEBHOOK_URL`.
+- **Cost:** the service restarts.
+- **Repeat safety:** idempotent, and pre-filled with the current choice. Built by `sdk.setupPrimaryUrl` with `fallback: false` — the form starts empty until the owner picks.
+- **Why it matters:** the webhook URLs n8n shows you to copy into an external service now use the Webhooks address, which you can publish publicly without publishing the editor. The Web UI keeps its own address for the editor, OAuth and emails.
+- **When not to use it:** if you have not added a public address to the Webhooks interface yet, leave this unset — n8n falls back to the Web UI URL, exactly as before. Leave it unset too while a workflow hands out form, Wait-resume or approval, or MCP links: n8n builds those from `N8N_WEBHOOK_URL` as well, and the Webhooks interface does not serve them. The action's warning says so.
+
+**It moves no endpoint.** n8n matches incoming webhooks by path and method, never by host. Existing webhook URLs keep working on every address the server publishes. What changes is every URL n8n builds from `N8N_WEBHOOK_URL`: the production webhook URLs the editor shows, and the form, Wait-resume and approval, MCP and test URLs listed under Limitations and Differences.
+
+### Clear Webhooks URL
+
+Undoes **Set Webhooks URL** and returns to advertising webhooks on the Web UI address.
+
+- **What it changes:** removes `webhooksUrl` from the configuration.
+- **Cost:** the service restarts.
+- **Why it exists:** the Set action is a select with no empty option, so it cannot undo itself. This does.
+- **What it does not do:** it does not remove any address from the interface, does not deactivate any workflow, and does not update any external service holding the old URL.
+
 ## Tasks
 
 One task, and it never holds the service.
@@ -183,15 +242,18 @@ One task, and it never holds the service.
 
 ## Health Checks
 
-One check, on the only daemon.
+Two checks, one per daemon.
 
-| Check     | Displayed as    | Method               | Grace |
-| --------- | --------------- | -------------------- | ----- |
-| `primary` | "Web Interface" | `/healthz/readiness` | 60s   |
+| Check            | Displayed as    | Method                        | Grace | Proves                                                    |
+| ---------------- | --------------- | ----------------------------- | ----- | --------------------------------------------------------- |
+| `primary`        | "Web Interface" | `/healthz/readiness` on 5678  | 60s   | n8n is up, database migrated, app initialized             |
+| `webhooks-proxy` | "Webhooks"      | `GET /` on 5680, requires 404 | 30s   | nginx is listening and applying the deny-by-default rules |
 
-The check passes only after n8n has opened and migrated its database and initialized the web interface.
+The primary check passes only after n8n has opened and migrated its database and initialized the web interface.
 
-**It says nothing about workflows.** A failing trigger, an expired credential, or an execution erroring on every run all show a green check; those are visible in n8n's own executions list.
+The Webhooks check probes the root of the proxy port, which the ruleset denies with an empty 404. It never touches `/webhook/` or any path a workflow owns, so checking health cannot start an execution. A 200 from that path would mean the allow-list broke — the check fails rather than passing quietly.
+
+**Neither check says anything about workflows.** A failing trigger, an expired credential, or an execution erroring on every run all show green; those are visible in n8n's own executions list.
 
 ## Backups and Restore
 
@@ -209,9 +271,12 @@ A restored instance comes back with the same workflows, the same credentials, th
 4. **The backup is as sensitive as the credentials**, because it contains the encryption key alongside them.
 5. **Password reset needs either SMTP or the action.** There is no other way back into a locked-out instance.
 6. **Telemetry, version notifications, and personalization prompts are turned off** by this package and are not switchable from the interface.
-7. **Externally triggered workflows depend on the primary URL being reachable** by whoever triggers them — the package publishes the address you choose, but cannot make a LAN address routable from the internet.
-8. **Changing the primary URL does not re-register existing webhooks** with the external services already holding the old URL.
+7. **Externally triggered workflows depend on the chosen URL being reachable** by whoever triggers them — the package publishes the address you choose, but cannot make a LAN address routable from the internet.
+8. **Changing the webhook or primary URL does not re-register existing webhooks** with the external services already holding the old URL.
 9. **The timezone is fixed to UTC**, so schedules are expressed in UTC.
+10. **The Webhooks interface serves `/webhook/` only.** Test webhooks (`/webhook-test/`), forms (`/form/`, `/form-waiting/`), waiting webhooks (`/webhook-waiting/`) and MCP routes (`/mcp/`) get a 404 there and keep answering on the Web UI's addresses. n8n builds all of their URLs from `N8N_WEBHOOK_URL`, so once a Webhooks URL is chosen, the form links, Wait-node resume and "send and wait" approval links, MCP server URLs and test URLs it hands out name the Webhooks address and do not work. Workflows that rely on them need the Webhooks URL left unset.
+11. **The Webhooks health check proves the filter is active, not that n8n is reachable through it.** If n8n goes down, the Webhooks check may still pass (nginx is up) while forwarded requests 502.
+12. **Workflow owners remain responsible** for authentication, input validation, and what a workflow returns. The proxy enforces path restrictions and rate limits, not workflow logic.
 
 ---
 
@@ -219,27 +284,31 @@ A restored instance comes back with the same workflows, the same credentials, th
 
 ```yaml
 package_id: n8n
-image: n8nio/n8n
+images:
+  - n8nio/n8n # n8n
+  - nginx:1.30.9-alpine # webhooks-proxy, pinned by digest
 architectures:
   - x86_64
   - aarch64
 subcontainers:
   - n8n-sub
+  - webhooks-proxy-sub
 volumes:
-  main: /data # database.sqlite, .n8n/config (encryption key), .n8n/storage/
+  main: /data # database.sqlite, .n8n/config (encryption key), .n8n/storage/, config.json
 file_models:
-  - config.json # SMTP, primaryUrl and chatHub; n8n's own settings live in its database
+  - config.json # SMTP, primaryUrl, webhooksUrl, chatHub; n8n's own settings live in its database
 startos_managed_env_vars:
   - N8N_USER_FOLDER
   - N8N_PORT
   - N8N_PROTOCOL
   - N8N_SECURE_COOKIE # false — StartOS addresses are not secure origins
-  - N8N_WEBHOOK_URL # the primary URL; successor to the deprecated WEBHOOK_URL
+  - N8N_WEBHOOK_URL # the webhooks URL, or the editor URL as fallback
   - N8N_EDITOR_BASE_URL # the primary URL; also the OAuth redirect and email links
   - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS
   - N8N_DIAGNOSTICS_ENABLED
   - N8N_VERSION_NOTIFICATIONS_ENABLED
   - N8N_PERSONALIZATION_ENABLED
+  - N8N_PROXY_HOPS # 1
   - DB_TYPE
   - DB_SQLITE_DATABASE
   - GENERIC_TIMEZONE
@@ -248,14 +317,18 @@ startos_managed_env_vars:
   - N8N_ENABLED_MODULES # chat-hub, only while Chat is on
 dependencies: []
 interfaces:
-  ui: { type: ui, port: 5678 } # n8n's own login; no gate added by StartOS
+  ui: { type: ui, port: 5678, host: ui-multi } # n8n's own login; no gate added by StartOS
+  webhooks: { type: api, port: 5680, host: webhooks-multi } # nginx proxy; /webhook/ only
 actions:
-  - set-primary-url # drives N8N_WEBHOOK_URL / N8N_EDITOR_BASE_URL; restarts
+  - set-primary-url # drives N8N_EDITOR_BASE_URL (and N8N_WEBHOOK_URL as fallback); restarts
   - manage-smtp
   - reset-owner-password # temp container, n8n's own bcrypt, no restart; confirms first
   - toggle-chat # chatHub → N8N_ENABLED_MODULES=chat-hub; restarts; confirms first
+  - set-webhooks-url # drives N8N_WEBHOOK_URL; restarts; fallback: false
+  - clear-webhooks-url # removes webhooksUrl; restarts
 tasks:
   - { action: set-primary-url, severity: important } # while unset or unpublished
 health_checks:
-  - primary # displayed "Web Interface"; queries /healthz/readiness, says nothing about workflows
+  - primary # displayed "Web Interface"; queries /healthz/readiness
+  - webhooks-proxy # displayed "Webhooks"; queries / on 5680, requires 404
 ```

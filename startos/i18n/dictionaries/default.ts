@@ -25,8 +25,8 @@ const dict = {
   // primaryUrl.ts, init/primaryUrlTask.ts
   'Set Primary URL': 12,
   'Primary URL': 13,
-  'Choose which of your n8n addresses n8n should treat as primary. It is used for the webhook URLs shown in the editor and registered with external services, and for the links in the emails n8n sends.': 14,
-  'Choose the address n8n puts in webhook URLs and in the links of the emails it sends': 16,
+  'Choose which Web UI address n8n should treat as its own. It is used for the links in the emails n8n sends, for the OAuth redirect URL you register with a provider, and for the webhook URLs shown in the editor unless you have chosen a Webhooks address instead.': 14,
+  'Choose the address n8n uses for the links in its emails and, until you choose a Webhooks address, for your webhook URLs': 16,
 
   // actions/toggleChat.ts
   'Enable Chat': 17,
@@ -35,6 +35,24 @@ const dict = {
   "n8n's Chat section is on. Run this action to turn it off.": 20,
   'n8n restarts, and the Chat section appears for every user. n8n has deprecated Chat and removes it in n8n 4.': 21,
   'n8n restarts, and the Chat section disappears for every user. Saved chats are kept but not shown.': 22,
+
+  // interfaces.ts, main.ts — the interface and its daemon share this name
+  Webhooks: 23,
+  'Incoming production webhooks. No editor and no sign-in page.': 24,
+  'The Webhooks listener is running': 25,
+  'The Webhooks listener is not refusing requests as it should, so it is not serving webhooks either': 26,
+
+  // webhooksUrl.ts
+  'Set Webhooks URL': 27,
+  'Choose which Webhooks address n8n puts in the production webhook URLs it shows in the editor, so a copy of one works for the service calling in. The Web UI keeps its own address for the editor, the OAuth redirect and the links in emails. n8n restarts to apply the change.': 28,
+  'Webhooks URL': 29,
+  'Besides production webhook URLs, n8n builds its form links, the resume and approval links of waiting workflows, MCP server URLs and test URLs from this address. The Webhooks interface answers only production webhooks, so those links stop working. Leave this unset while a workflow relies on any of them.': 34,
+
+  // actions/clearWebhooksUrl.ts
+  'Clear Webhooks URL': 30,
+  'Stop advertising the webhooks on a Webhooks address and go back to the Web UI address. n8n restarts to apply the change.': 31,
+  'n8n is already advertising its webhooks on the Web UI address, so there is nothing to clear.': 32,
+  'Nothing is unpublished and no workflow is changed: the webhooks keep answering on every address the server still publishes. Only the URL n8n shows you to copy changes, so anything you have already handed to an outside service keeps working until you change it there too.': 33,
 } as const
 
 /**

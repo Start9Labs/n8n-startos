@@ -10,7 +10,7 @@ export const primaryUrl = sdk.setupPrimaryUrl({
   metadata: {
     name: i18n('Set Primary URL'),
     description: i18n(
-      'Choose which of your n8n addresses n8n should treat as primary. It is used for the webhook URLs shown in the editor and registered with external services, and for the links in the emails n8n sends.',
+      'Choose which Web UI address n8n should treat as its own. It is used for the links in the emails n8n sends, for the OAuth redirect URL you register with a provider, and for the webhook URLs shown in the editor unless you have chosen a Webhooks address instead.',
     ),
     warning: null,
     allowedStatuses: 'any',

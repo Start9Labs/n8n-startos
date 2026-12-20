@@ -18,5 +18,15 @@ export const manifest = setupManifest({
       },
       arch: ['x86_64', 'aarch64'],
     },
+    // Serves the Webhooks interface: forwards the production webhook routes to
+    // n8n and nothing else. Pinned to the digest of the 1.30.9-alpine OCI index
+    // so an upstream re-tag cannot change what this port serves.
+    'webhooks-proxy': {
+      source: {
+        dockerTag:
+          'nginx:1.30.9-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce',
+      },
+      arch: ['x86_64', 'aarch64'],
+    },
   },
 })

@@ -3,6 +3,11 @@ import { sdk } from '../sdk'
 
 const shape = z.looseObject({
   primaryUrl: z.string().optional().catch(undefined),
+  // The address n8n advertises its production webhooks on. Optional and unset
+  // by default, including on an install that predates it, so an upgrade keeps
+  // advertising the webhooks on the Web UI address until the owner chooses
+  // otherwise.
+  webhooksUrl: z.string().optional().catch(undefined),
   smtp: smtpShape,
   chatHub: z.boolean().catch(false),
 })
