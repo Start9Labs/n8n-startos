@@ -40,7 +40,30 @@ Credentials are encrypted at rest using a key stored on your server's volume —
 
 ### AI workflows
 
-n8n includes AI nodes (AI Agent, model nodes, and a generic HTTP Request node). Point them at a hosted provider with an API key, or at a model you run yourself elsewhere on your network.
+n8n includes AI nodes (AI Agent, model nodes, and a generic HTTP Request node). Point them at a hosted provider with an API key, or at a model you run yourself: see below if it runs on this server.
+
+#### Using a local model on this server
+
+If you run **Strata**, **llama.cpp**, **vLLM**, or **Ollama** on this server, n8n can use it with no address or API key to type.
+
+1. Make sure the model server is running and has a model ready.
+2. In n8n's **Actions**, run **Connect Local Services** and check the servers you want. n8n restarts.
+3. Create a workflow, add a **Chat Trigger**, then an **AI Agent** node after it.
+4. Click the **+** under the AI Agent's **Chat Model** and add an **OpenAI Chat Model** (for Strata, llama.cpp, or vLLM) or an **Ollama Chat Model** (for Ollama). Don't use the node called just **OpenAI**: it lacks the switch in step 6.
+5. Select the credential named after your server, such as **Strata (StartOS)**, then choose a model from the list.
+6. For llama.cpp, turn off **Use Responses API**, just below the model. Do the same for another server if the node reports an error.
+
+n8n's separate **Agents** page can use Strata, but not every server: chatting with llama.cpp there fails with "Type validation failed", and Ollama credentials are not offered. Use a workflow for those.
+
+n8n keeps these credentials up to date itself, so any change you make to them is undone at the next start. To remove one, run the action again and uncheck its server. If a selected service loses its bridge address, n8n removes its credential and creates it again when the service is available. If you shared a removed credential with another project, share it again after it returns.
+
+#### Searching the web
+
+If you run **SearXNG** on this server, an AI Agent can search the web with it.
+
+1. With SearXNG running and JSON enabled in its search formats, run **Connect Local Services** and check **SearXNG**, leaving the servers you already use checked. n8n restarts.
+2. In your workflow, click the **+** under the AI Agent's **Tool** and add **SearXNG**.
+3. Select the **SearXNG (StartOS)** credential.
 
 ## Adding more users
 
@@ -48,9 +71,10 @@ User accounts are created and managed **inside n8n**, not through StartOS. As th
 
 ## Actions
 
-Four StartOS actions are available under the service's **Actions** tab:
+Five StartOS actions are available under the service's **Actions** tab:
 
 - **Set Primary URL** — tells n8n which of its addresses to put in the webhook and "production" URLs it shows in the editor, in the OAuth Redirect URL it asks you to register with providers like Google or Slack, and in the links of the emails it sends. It also decides which address **Open UI** opens when your connection can reach it. Until you choose, n8n uses the preferred address described under **Getting set up**; if the address you chose stops being available, n8n falls back to that preferred address until it returns, and a task asks you to choose again. **Reload your n8n browser tab after running it**, or it will keep showing the old URLs.
+- **Connect Local Services** — lets n8n use a model server, or SearXNG web search, running on this server. See **Using a local model on this server** and **Searching the web** above.
 - **Configure SMTP** — give n8n an email server (your StartOS system SMTP or a custom one). It enables the login screen's **"Forgot password"** reset and lets n8n email the user invitations above. Set it up if you want self-service password resets.
 - **Reset Owner Password** — locked out of the owner account with no email set up? Run this, and confirm, to get a freshly generated owner password (shown once — copy it, then sign in and change it in **Settings** if you like). It changes **only** the owner's password; every other user, workflow, and credential is left exactly as it was, and n8n keeps running.
 - **Enable Chat / Disable Chat** — shows or hides n8n's **Chat** section for every user. It is off on a new install and on after an update from n8n 2. Your chats are kept either way. n8n restarts when you run it. n8n has deprecated Chat and will remove it in n8n 4.
