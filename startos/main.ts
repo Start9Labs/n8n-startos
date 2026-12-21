@@ -3,6 +3,7 @@ import { configJson } from './fileModels/config.json'
 import { i18n } from './i18n'
 import { primaryUrl } from './primaryUrl'
 import { sdk } from './sdk'
+import { planCredentialSync, SYNC_ENV, SYNC_SCRIPT } from './syncCredentials'
 import { webhooksUrl } from './webhooksUrl'
 import { dataDir, uiPort, webhooksPort } from './utils'
 
@@ -86,6 +87,12 @@ export const main = sdk.setupMain(async ({ effects }) => {
     })
   }
 
+  // The credentials of the services Connect Local Services connected.
+  const credentialSync = await planCredentialSync(
+    effects,
+    config?.connectedServices ?? [],
+  )
+
   const n8nContainer = sdk.SubContainer.of(
     effects,
     { imageId: 'n8n' },
@@ -124,6 +131,15 @@ export const main = sdk.setupMain(async ({ effects }) => {
       },
       requires: [],
     })
+    .addOneshot('sync-credentials', {
+      subcontainer: n8nContainer,
+      exec: {
+        command: ['node', '-e', SYNC_SCRIPT],
+        user: 'node',
+        env: { ...env, [SYNC_ENV]: credentialSync },
+      },
+      requires: ['chown'],
+    })
     .addDaemon('primary', {
       subcontainer: n8nContainer,
       exec: {
@@ -150,7 +166,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
             : { result: 'failure', message: i18n('n8n is not ready') }
         },
       },
-      requires: ['chown'],
+      requires: ['sync-credentials'],
     })
     .addDaemon('webhooks-proxy', {
       subcontainer: webhooksProxySub,

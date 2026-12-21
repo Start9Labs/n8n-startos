@@ -9,6 +9,8 @@ const shape = z.looseObject({
   // otherwise.
   webhooksUrl: z.string().optional().catch(undefined),
   smtp: smtpShape,
+  // Package ids of the services Connect Local Services connected.
+  connectedServices: z.array(z.string()).catch([]),
   chatHub: z.boolean().catch(false),
 })
 
