@@ -55,10 +55,10 @@ Two oneshots run first, in order. `chown`: the volume arrives owned by root, and
 
 Two volumes. `main` holds everything n8n has; `startos` is only a place to mount other services' keys.
 
-| Volume    | Mount Point                  | Purpose                                                                   |
-| --------- | ---------------------------- | ------------------------------------------------------------------------- |
-| `main`    | `/data`                      | n8n's whole user folder                                                   |
-| `startos` | not mounted in the container | `<package>-public/`: the read-only `public` volumes of connected services |
+| Volume    | Mount Point                  | Purpose                                                                                                                         |
+| --------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `main`    | `/data`                      | n8n's whole user folder                                                                                                         |
+| `startos` | not mounted in the container | The read-only `public` volumes of connected services: `<package>-public/` for startup, `<package>-public-probe/` for the action |
 
 Paths below are relative to `/data`, on `main`.
 
@@ -167,8 +167,8 @@ Gives n8n a ready-made credential for each chosen model server, or SearXNG, on t
 - **What it changes:** `connectedServices` in the configuration, and through it the dependencies and the credentials in [Dependencies](#dependencies).
 - **Before saving**, it checks that each chosen server has an address and any required key. Model servers must list a model; SearXNG must accept JSON on `/search`. If any check fails, the selection and credentials stay unchanged.
 - **Only installed servers are offered.** Running it while a connected server is uninstalled disconnects that server.
-- **Cost:** the service restarts. If it is stopped, the change applies at the next start.
-- **Repeat safety:** idempotent, and pre-filled with the current choice.
+- **Cost:** the service restarts, even if the selection is unchanged. If it is stopped, the change applies at the next start.
+- **Repeat safety:** idempotent, and pre-filled with the current choice. Saving the same choice recreates a credential deleted in n8n.
 - **Responses API:** n8n's OpenAI Chat Model node has **Use Responses API** on by default, which calls `/v1/responses`. If a server does not fully support it, as llama.cpp does not, turn that off in the node. The plain **OpenAI** node has no such switch.
 - **n8n's Agents page** is not the AI Agent node. It always tries `/v1/responses` first and falls back to chat completions only if the route is missing. llama.cpp has the route but omits `created_at` and `model` from its first stream events, so chats there fail with `Type validation failed` ([llama.cpp #20607](https://github.com/ggml-org/llama.cpp/issues/20607)). The page has no Ollama provider. Use a workflow for both.
 

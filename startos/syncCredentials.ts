@@ -1,7 +1,6 @@
 import { T } from '@start9labs/start-sdk'
 import {
   credentialName,
-  forgetMount,
   KNOWN_BACKENDS,
   KnownBackend,
   readBackendConnection,
@@ -42,9 +41,7 @@ export async function planCredentialSync(
     existingOnly: boolean
   }[] = []
   for (const b of KNOWN_BACKENDS) {
-    const selected = connected.includes(b.id)
-    if (!selected) forgetMount(b)
-    const connection = selected
+    const connection = connected.includes(b.id)
       ? await readBackendConnection(effects, b, 'const')
       : null
     const row = { id: b.credentialId, type: b.credentialType }

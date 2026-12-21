@@ -128,35 +128,28 @@ const bridgeAddress = (
     })
     [mode]()
 
-// The bridge address each backend's `public` volume was mounted for. Mounting
-// again would pull the file out from under main's watcher, but a reinstall
-// replaces the volume, so it has to be mounted again then.
-const mountedFor = new Map<string, string>()
-
-export const forgetMount = (b: KnownBackend) => mountedFor.delete(b.id)
-
 async function readPublicApiKey(
   effects: T.Effects,
   b: KnownBackend,
-  address: string,
   mode: ReadMode,
 ): Promise<string | null> {
   try {
-    const location = sdk.volumes.startos.subpath(`${b.id}-public`)
-    if (mountedFor.get(b.id) !== address) {
-      await fs.mkdir(location, { recursive: true })
-      await sdk.mount(effects, {
-        location,
-        target: {
-          packageId: b.id,
-          volumeId: 'public',
-          subpath: null,
-          readonly: true,
-          idmap: [],
-        },
-      })
-      mountedFor.set(b.id, address)
-    }
+    // Snapshot reads must not replace the mount that main watches.
+    const location = sdk.volumes.startos.subpath(
+      `${b.id}-public${mode === 'once' ? '-probe' : ''}`,
+    )
+    // A reinstall can replace the volume without changing the address.
+    await fs.mkdir(location, { recursive: true })
+    await sdk.mount(effects, {
+      location,
+      target: {
+        packageId: b.id,
+        volumeId: 'public',
+        subpath: null,
+        readonly: true,
+        idmap: [],
+      },
+    })
     const read = FileHelper.json(
       `${location}/credentials.json`,
       z.looseObject({ apiKey: z.string().catch('') }),
@@ -181,10 +174,7 @@ export async function readBackendConnection(
   mode: ReadMode,
 ): Promise<BackendConnection> {
   const address = await bridgeAddress(effects, b, mode)
-  if (!address) {
-    forgetMount(b)
-    return { missing: 'address' }
-  }
+  if (!address) return { missing: 'address' }
   if (b.keySource === 'none') return { address, key: null }
 
   const publishes = await sdk
@@ -195,13 +185,12 @@ export async function readBackendConnection(
     )
     [mode]()
   if (!publishes) {
-    forgetMount(b)
     return b.keySource === 'if-published'
       ? { address, key: null }
       : { missing: 'key', address }
   }
 
-  const key = await readPublicApiKey(effects, b, address, mode)
+  const key = await readPublicApiKey(effects, b, mode)
   return key ? { address, key } : { missing: 'key', address }
 }
 

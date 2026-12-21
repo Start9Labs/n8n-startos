@@ -136,9 +136,15 @@ export const connectLocalServices = sdk.Action.withInput(
       })
     }
 
-    await configJson.merge(effects, {
-      connectedServices: chosen.map((b) => b.id),
-    })
+    const connectedServices = chosen.map((b) => b.id)
+    const previous = await configJson.read((c) => c.connectedServices).once()
+    await configJson.merge(effects, { connectedServices })
+    // main restarts n8n only when the selection changes. Saving the same one
+    // has to restart it too, since that is what recreates a deleted credential.
+    // A stopped n8n stays stopped.
+    if (results.length && previous?.join() === connectedServices.join()) {
+      await sdk.restart(effects)
+    }
 
     if (!results.length) {
       return {
