@@ -80,7 +80,7 @@ Seven StartOS actions are available under the service's **Actions** tab:
 - **Reset Owner Password** — locked out of the owner account with no email set up? Run this, and confirm, to get a freshly generated owner password (shown once — copy it, then sign in and change it in **Settings** if you like). It changes **only** the owner's password; every other user, workflow, and credential is left exactly as it was, and n8n keeps running.
 - **Enable Chat / Disable Chat** — shows or hides n8n's **Chat** section for every user. It is off on a new install and on after an update from n8n 2. Your chats are kept either way. n8n restarts when you run it. n8n has deprecated Chat and will remove it in n8n 4.
 - **Set Webhooks URL** — chooses which **Webhooks** interface address n8n puts in the production webhook URLs it shows in the editor. Use this after you have added a public address to the Webhooks interface. The Web UI keeps its own address for the editor, OAuth and emails. n8n restarts to apply the change. Leave it unset if your workflows use forms, Wait-node resume or approval links, or MCP: n8n moves those links to the Webhooks address too, and the Webhooks interface does not serve them.
-- **Clear Webhooks URL** — stops advertising webhooks on a Webhooks address and goes back to the Web UI address. n8n restarts to apply the change. URLs you pasted into an outside service yourself keep working. Trigger nodes that register their own address, such as Telegram Trigger, move to the Web UI address and stop receiving events if the service cannot reach it.
+- **Clear Webhooks URL** — stops advertising webhooks on a Webhooks address and goes back to the Web UI address. n8n restarts to apply the change. This does not unpublish any address or guarantee that a provider switches to the Web UI address.
 
 ## Accessing n8n remotely
 
@@ -106,10 +106,10 @@ If you only need an outside service to call a workflow — a website contact for
 Worth knowing:
 
 - **A domain exposes every active production webhook**, not only the one you had in mind. Each path is a credential of its own — treat it like a password.
-- **Existing webhook URLs keep working.** n8n matches an incoming webhook by path and method, never by host. Adding an interface moves nothing and re-registers nothing.
+- **Changing the webhook URL does not unpublish the old address.** The Web UI still serves webhooks on any address it publishes.
 - **The Webhooks interface serves production webhooks (`/webhook/`) only.** Forms, Wait-node resume and approval links, MCP server triggers, test webhooks and the editor are not available there. Once you choose a Webhooks address, n8n builds the links for forms, resume and approval steps, MCP and tests from it as well, and those links stop working. If any workflow relies on them, leave the Webhooks URL unset.
 - **Rate limit:** 10 requests per second per client, burst 20. Requests over the limit get HTTP 429. Bodies larger than 16 MB are refused.
-- **A URL you already gave to an outside service will not update itself.** After changing the URL, copy the new one from the editor and update it on the external service's side.
+- **Existing registrations may stay on the old address after restart.** Update any URL you entered in a provider's settings. If a trigger manages its own registration and the provider still uses the old address, unpublish and publish the workflow again. Confirm that the provider calls the new address before removing the old one.
 
 ### Testing privately
 
@@ -123,8 +123,8 @@ Test webhook URLs (`/webhook-test/`) use the same base as production URLs. If yo
 To stop an outside service from reaching your webhooks:
 
 1. **Remove the public domain** from the Webhooks interface (Interfaces tab). This takes the address away immediately — the webhooks stop being reachable from outside.
-2. **Run Clear Webhooks URL** so n8n goes back to advertising webhooks on the Web UI address. It does not remove access (step 1 already did that). Trigger nodes that register their own address, such as Telegram Trigger, move to the Web UI address when n8n restarts.
-3. **Update any external services** that held the old URL — they will keep trying the old address until you change it on their side.
+2. **Run Clear Webhooks URL** if n8n should show Web UI addresses for webhooks again. It does not remove access.
+3. **Check the provider.** Remove or update any callback still pointing at the old address.
 
 Clearing the URL choice alone does not remove access. Removing the address from the interface does.
 

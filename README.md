@@ -169,6 +169,8 @@ The two are chosen independently:
 
 Which address each is comes from the respective action. While none is chosen, or the chosen hostname is not one of the interface's addresses, the package passes the preferred published address instead (a public domain, HTTPS first, then `.local`, then the first offered address) without overwriting the choice, and returns to it when it is published again. The Webhooks URL has `fallback: false` — it resolves to `null` until the owner chooses, and `setupMain` falls back to the editor URL. **Open UI opens the Web UI's address**, falling back to StartOS's usual choice when it is not available. **A workflow triggered by an external service still needs an address that service can actually reach**, which remains a StartOS address decision: picking a `.local` address as primary does not make it reachable from the internet.
 
+**Provider registrations are separate from URLs n8n generates.** n8n matches incoming callbacks by path and method. Its workflow publication service checks local registrations and can leave the provider's URL unchanged after restart. If a trigger still has the old URL registered with its provider, unpublish and publish the workflow to re-register it. Unpublishing pauses delivery to that workflow. For callbacks you entered yourself, change the provider's configuration. Confirm delivery on the new address before removing the old one.
+
 ## Installation and First-Run Flow
 
 Install seeds the configuration with SMTP disabled. No credential is generated here.
@@ -194,9 +196,7 @@ Chooses which Web UI address n8n treats as its own.
 
 **An already-open editor tab keeps showing the old URL until it is reloaded.** The frontend hydrates `urlBaseWebhook`/`urlBaseEditor` into an in-memory store once at app initialization, guarded by an `initialized` flag, so a live tab never re-fetches them — and its hardcoded client-side fallback is `http://localhost:5678/`. The server is serving the new value immediately; only the loaded page is stale. A browser reload fixes it (signing out and back in does the same thing, by re-initializing the app, not because the session matters).
 
-**Changing it is display-only — it never moves or unregisters an endpoint.** n8n stores no URL anywhere: an activated workflow writes a `WebhookEntity` keyed on `webhookPath` + `method` (no host, no scheme — its own comment describes the path as "appended to `${instanceUrl}/webhook/`"), and inbound requests are matched by `findWebhook(method, path)`, which takes no host. So a webhook keeps answering on **every** address StartOS publishes, the old one included, and active workflows are unaffected beyond the URL the editor prints.
-
-**What does go stale is a copy of the old URL held somewhere else.** A URL handed to GitHub or Stripe last month is a string in that service's configuration; changing the primary URL changes what n8n shows from then on, and the external side has to be updated by hand.
+If this changes the effective webhook base, check provider registrations as described in [URL settings](#url-settings).
 
 ### Connect Local Services
 
@@ -252,17 +252,16 @@ Chooses which Webhooks interface address n8n puts in the production webhook URLs
 - **Why it matters:** the webhook URLs n8n shows you to copy into an external service now use the Webhooks address, which you can publish publicly without publishing the editor. The Web UI keeps its own address for the editor, OAuth and emails.
 - **When not to use it:** if you have not added a public address to the Webhooks interface yet, leave this unset — n8n falls back to the Web UI URL, exactly as before. Leave it unset too while a workflow hands out form, Wait-resume or approval, or MCP links: n8n builds those from `N8N_WEBHOOK_URL` as well, and the Webhooks interface does not serve them. The action's warning says so.
 
-**It moves no endpoint.** n8n matches incoming webhooks by path and method, never by host. Existing webhook URLs keep working on every address the server publishes. What changes is every URL n8n builds from `N8N_WEBHOOK_URL`: the production webhook URLs the editor shows, and the form, Wait-resume and approval, MCP and test URLs listed under Limitations and Differences.
+Check provider registrations as described in [URL settings](#url-settings).
 
 ### Clear Webhooks URL
 
 Undoes **Set Webhooks URL** and returns to advertising webhooks on the Web UI address.
 
 - **What it changes:** removes `webhooksUrl` from the configuration.
-- **What moves with it:** trigger nodes that register their own callback, such as Telegram Trigger, re-register at the Web UI address when n8n starts, and stop receiving events if the provider cannot reach it. **Set Webhooks URL** moves them the same way, to the chosen address.
 - **Cost:** the service restarts.
 - **Why it exists:** the Set action is a select with no empty option, so it cannot undo itself. This does.
-- **What it does not do:** it does not remove any address from the interface, does not deactivate any workflow, and does not update any external service holding the old URL.
+- **What it does not do:** it does not remove any address from the interface. Check provider registrations as described in [URL settings](#url-settings).
 
 ## Tasks
 
@@ -304,7 +303,7 @@ A restored instance comes back with the same workflows, the same credentials, th
 5. **Password reset needs either SMTP or the action.** There is no other way back into a locked-out instance.
 6. **Telemetry, version notifications, and personalization prompts are turned off** by this package and are not switchable from the interface.
 7. **Externally triggered workflows depend on the chosen URL being reachable** by whoever triggers them — the package publishes the address you choose, but cannot make a LAN address routable from the internet.
-8. **Changing the webhook or primary URL does not re-register existing webhooks** with the external services already holding the old URL.
+8. **Restarting does not guarantee that provider callbacks move.** See [URL settings](#url-settings) before removing an old address.
 9. **The timezone is fixed to UTC**, so schedules are expressed in UTC.
 10. **The Webhooks interface serves `/webhook/` only.** Test webhooks (`/webhook-test/`), forms (`/form/`, `/form-waiting/`), waiting webhooks (`/webhook-waiting/`) and MCP routes (`/mcp/`) get a 404 there and keep answering on the Web UI's addresses. n8n builds all of their URLs from `N8N_WEBHOOK_URL`, so once a Webhooks URL is chosen, the form links, Wait-node resume and "send and wait" approval links, MCP server URLs and test URLs it hands out name the Webhooks address and do not work. Workflows that rely on them need the Webhooks URL left unset.
 11. **The Webhooks health check proves the filter is active, not that n8n is reachable through it.** If n8n goes down, the Webhooks check may still pass (nginx is up) while forwarded requests 502.

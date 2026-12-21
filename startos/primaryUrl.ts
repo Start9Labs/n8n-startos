@@ -1,7 +1,7 @@
 import { configJson } from './fileModels/config.json'
 import { i18n } from './i18n'
 import { sdk } from './sdk'
-import { uiHostId, uiInterfaceId } from './utils'
+import { uiHostId, uiInterfaceId, webhookRegistrationWarning } from './utils'
 
 export const primaryUrl = sdk.setupPrimaryUrl({
   id: 'set-primary-url',
@@ -12,7 +12,7 @@ export const primaryUrl = sdk.setupPrimaryUrl({
     description: i18n(
       'Choose which Web UI address n8n should treat as its own. It is used for the links in the emails n8n sends, for the OAuth redirect URL you register with a provider, and for the webhook URLs shown in the editor unless you have chosen a Webhooks address instead.',
     ),
-    warning: null,
+    warning: webhookRegistrationWarning,
     allowedStatuses: 'any',
     group: null,
     visibility: 'enabled',

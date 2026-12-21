@@ -1,6 +1,7 @@
 import { configJson } from '../fileModels/config.json'
 import { i18n } from '../i18n'
 import { sdk } from '../sdk'
+import { webhookRegistrationWarning } from '../utils'
 
 // Set Webhooks URL is a select over the interface's addresses and offers no
 // empty option, so it cannot undo itself. Removing the address from the
@@ -22,9 +23,7 @@ export const clearWebhooksUrl = sdk.Action.withoutInput(
         : i18n(
             'n8n is already advertising its webhooks on the Web UI address, so there is nothing to clear.',
           ),
-      warning: i18n(
-        'The webhooks keep answering on every address the server still publishes, so a URL you pasted into an outside service yourself keeps working. Some trigger nodes, such as Telegram Trigger, register their address with the service themselves. When n8n restarts they move to the Web UI address, and they stop receiving events if the service cannot reach it.',
-      ),
+      warning: chosen ? webhookRegistrationWarning : null,
       allowedStatuses: 'any',
       group: null,
       visibility: 'enabled',

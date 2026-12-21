@@ -53,7 +53,7 @@ export default {
     48: 'Borrar URL de Webhooks',
     49: 'Dejar de anunciar los webhooks en una dirección de Webhooks y volver a la dirección de la Interfaz web. n8n se reinicia para aplicar el cambio.',
     50: 'n8n ya anuncia sus webhooks en la dirección de la Interfaz web, así que no hay nada que borrar.',
-    51: 'Los webhooks siguen respondiendo en cada dirección que el servidor todavía publica, así que una URL que hayas pegado tú mismo en un servicio externo sigue funcionando. Algunos nodos disparadores, como Telegram Trigger, registran ellos mismos su dirección en el servicio. Cuando n8n se reinicia pasan a la dirección de la interfaz web y dejan de recibir eventos si el servicio no puede acceder a ella.',
+    51: 'Si cambia la dirección de webhook, los servicios externos pueden seguir llamando a la dirección anterior incluso después de reiniciar n8n. Comprueba qué dirección usa cada servicio antes de retirar la anterior.',
   },
   de_DE: {
     0: 'n8n wird gestartet!',
@@ -107,7 +107,7 @@ export default {
     48: 'Webhooks-URL löschen',
     49: 'Die Webhooks nicht mehr über eine Webhooks-Adresse anbieten und zur Web-UI-Adresse zurückkehren. n8n startet neu, um die Änderung zu übernehmen.',
     50: 'n8n bietet seine Webhooks bereits über die Web-UI-Adresse an, es ist also nichts zu löschen.',
-    51: 'Die Webhooks antworten weiterhin auf jeder Adresse, die der Server noch veröffentlicht. Eine URL, die Sie selbst bei einem externen Dienst eingetragen haben, funktioniert daher weiter. Manche Trigger-Knoten, etwa Telegram Trigger, registrieren ihre Adresse selbst beim Dienst. Beim Neustart von n8n wechseln sie zur Adresse der Weboberfläche und empfangen keine Ereignisse mehr, wenn der Dienst diese nicht erreichen kann.',
+    51: 'Wenn sich die Webhook-Adresse ändert, können externe Dienste auch nach einem Neustart von n8n weiterhin die alte Adresse aufrufen. Prüfen Sie vor dem Entfernen der alten Adresse, welche Adresse jeder Dienst verwendet.',
   },
   pl_PL: {
     0: 'Uruchamianie n8n!',
@@ -161,7 +161,7 @@ export default {
     48: 'Wyczyść adres URL Webhooks',
     49: 'Przestać ogłaszać webhoki na adresie Webhooks i wrócić do adresu Interfejsu webowego. n8n uruchamia się ponownie, aby zastosować zmianę.',
     50: 'n8n już ogłasza swoje webhoki na adresie Interfejsu webowego, więc nie ma nic do wyczyszczenia.',
-    51: 'Webhooki nadal odpowiadają na każdym adresie, który serwer wciąż publikuje, więc adres URL wklejony przez Ciebie w zewnętrznej usłudze nadal działa. Niektóre węzły wyzwalające, na przykład Telegram Trigger, same rejestrują swój adres w usłudze. Po ponownym uruchomieniu n8n przechodzą na adres interfejsu webowego i przestają odbierać zdarzenia, jeśli usługa nie ma do niego dostępu.',
+    51: 'Po zmianie adresu webhooka usługi zewnętrzne mogą nadal wysyłać żądania na stary adres, nawet po ponownym uruchomieniu n8n. Przed usunięciem starego adresu sprawdź, którego adresu używa każda usługa.',
   },
   fr_FR: {
     0: 'Démarrage de n8n !',
@@ -215,6 +215,6 @@ export default {
     48: "Effacer l'URL Webhooks",
     49: "Arrêter d'annoncer les webhooks sur une adresse Webhooks et revenir à l'adresse de l'Interface web. n8n redémarre pour appliquer le changement.",
     50: "n8n annonce déjà ses webhooks sur l'adresse de l'Interface web, il n'y a donc rien à effacer.",
-    51: "Les webhooks continuent de répondre sur chaque adresse que le serveur publie encore, donc une URL que vous avez collée vous-même dans un service externe continue de fonctionner. Certains nœuds déclencheurs, comme Telegram Trigger, enregistrent eux-mêmes leur adresse auprès du service. Au redémarrage de n8n, ils passent à l'adresse de l'interface web et ne reçoivent plus d'événements si le service ne peut pas y accéder.",
+    51: "Si l'adresse du webhook change, les services externes peuvent continuer à appeler l'ancienne adresse après le redémarrage de n8n. Vérifiez quelle adresse chaque service utilise avant de retirer l'ancienne adresse.",
   },
 } satisfies Record<string, LangDict>

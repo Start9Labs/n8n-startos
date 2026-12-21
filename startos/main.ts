@@ -51,6 +51,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
   const editorBaseUrl = await primaryUrl.bestUsable(effects).const()
   const webhookBaseUrl =
     (await webhooksUrl.bestUsable(effects).const()) ?? editorBaseUrl
+  // n8n can retain provider registrations when the webhook base changes.
   if (webhookBaseUrl) env.N8N_WEBHOOK_URL = webhookBaseUrl
   if (editorBaseUrl) env.N8N_EDITOR_BASE_URL = editorBaseUrl
 

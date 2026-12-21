@@ -71,7 +71,8 @@ const dict = {
   'Clear Webhooks URL': 48,
   'Stop advertising the webhooks on a Webhooks address and go back to the Web UI address. n8n restarts to apply the change.': 49,
   'n8n is already advertising its webhooks on the Web UI address, so there is nothing to clear.': 50,
-  'The webhooks keep answering on every address the server still publishes, so a URL you pasted into an outside service yourself keeps working. Some trigger nodes, such as Telegram Trigger, register their address with the service themselves. When n8n restarts they move to the Web UI address, and they stop receiving events if the service cannot reach it.': 51,
+
+  'If the webhook address changes, external services may keep calling the old address even after n8n restarts. Check which address each service uses before removing the old one.': 51,
 } as const
 
 /**

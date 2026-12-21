@@ -1,3 +1,5 @@
+import { i18n } from './i18n'
+
 // Here we define any constants or functions that are shared by multiple components
 // throughout the package codebase.
 
@@ -29,3 +31,7 @@ export const uiHostId = 'ui-multi'
 export const uiInterfaceId = 'ui'
 export const webhooksHostId = 'webhooks-multi'
 export const webhooksInterfaceId = 'webhooks'
+
+export const webhookRegistrationWarning = i18n(
+  'If the webhook address changes, external services may keep calling the old address even after n8n restarts. Check which address each service uses before removing the old one.',
+)
