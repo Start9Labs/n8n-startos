@@ -23,7 +23,7 @@ export const clearWebhooksUrl = sdk.Action.withoutInput(
             'n8n is already advertising its webhooks on the Web UI address, so there is nothing to clear.',
           ),
       warning: i18n(
-        'Nothing is unpublished and no workflow is changed: the webhooks keep answering on every address the server still publishes. Only the URL n8n shows you to copy changes, so anything you have already handed to an outside service keeps working until you change it there too.',
+        'The webhooks keep answering on every address the server still publishes, so a URL you pasted into an outside service yourself keeps working. Some trigger nodes, such as Telegram Trigger, register their address with the service themselves. When n8n restarts they move to the Web UI address, and they stop receiving events if the service cannot reach it.',
       ),
       allowedStatuses: 'any',
       group: null,

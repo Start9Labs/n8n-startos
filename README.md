@@ -110,7 +110,7 @@ Bound on the `ui-multi` MultiHost over HTTP and not masked. **n8n's own login ga
 
 A lightweight **nginx** sidecar on its own port forwards only the production webhook prefix to n8n and denies everything else with an empty 404. It mounts no volume, reads no config, and holds no credential — its whole behaviour is the packaged ruleset (`assets/webhooks-nginx.conf`).
 
-**Allowed path:** `/webhook/` (all HTTP methods). Everything else — `/`, `/signin`, `/rest/`, `/healthz`, `/webhook-test/`, `/form/`, `/mcp/`, UI assets — gets an empty-body 404 from the proxy itself, never forwarded to n8n.
+**Allowed path:** `/webhook/<path>` (all HTTP methods). Everything else — `/`, `/webhook/` with no path after it, `/signin`, `/rest/`, `/healthz`, `/webhook-test/`, `/form/`, `/mcp/`, UI assets — gets an empty-body 404 from the proxy itself, never forwarded to n8n.
 
 **Limits:**
 
@@ -228,6 +228,7 @@ Chooses which Webhooks interface address n8n puts in the production webhook URLs
 Undoes **Set Webhooks URL** and returns to advertising webhooks on the Web UI address.
 
 - **What it changes:** removes `webhooksUrl` from the configuration.
+- **What moves with it:** trigger nodes that register their own callback, such as Telegram Trigger, re-register at the Web UI address when n8n starts, and stop receiving events if the provider cannot reach it. **Set Webhooks URL** moves them the same way, to the chosen address.
 - **Cost:** the service restarts.
 - **Why it exists:** the Set action is a select with no empty option, so it cannot undo itself. This does.
 - **What it does not do:** it does not remove any address from the interface, does not deactivate any workflow, and does not update any external service holding the old URL.
