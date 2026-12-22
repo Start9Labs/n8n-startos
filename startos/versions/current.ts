@@ -1,83 +1,88 @@
 import { IMPOSSIBLE, VersionInfo } from '@start9labs/start-sdk'
 
 export const current = VersionInfo.of({
-  version: '3.6.8:1',
+  version: '3.7.4:0',
   releaseNotes: {
-    en_US: `**Webhooks on an address of their own**
+    en_US: `Updated n8n to 3.7.4.
 
-n8n gains a **Webhooks** interface next to the Web UI. It serves production webhooks and nothing else — no editor, no sign-in page, no REST API — so a public domain can be given to Webhooks while the Web UI stays private.
+**Features**
 
-Worth knowing before you publish one:
+- n8n Agents can use Ollama models
+- Guardrails can check a model's input, its output, or both
+- Workflow settings are grouped into sections
 
-- A domain exposes **every** active production webhook, not only the workflow you had in mind. Each path is a credential of its own.
-- **Nothing changes until you act.** The interface is unreachable from outside until you add an address, and n8n keeps advertising its webhooks on the Web UI address until you run **Set Webhooks URL**. **Clear Webhooks URL** undoes it.
-- **Existing webhook URLs keep working.** n8n matches an incoming webhook by path and method, never by host, so adding an interface moves nothing and re-registers nothing.
+**Fixes**
 
-The Webhooks listener allows \`/webhook/\` only and answers everything else with an empty 404. It allows each client 10 requests a second with a burst of 20, and refuses a body larger than 16,000,000 bytes.
+- A webhook gets an answer when its workflow fails before it starts
+- Form uploads that are too large show an error in the form
+- Scheduled workflows start their next due run as soon as the previous one ends
+- Fixes webhook registration for the Formstack Trigger
 
-**Local model servers and web search**
+[Full release notes](https://github.com/n8n-io/n8n/releases/tag/n8n%403.7.4)`,
+    es_ES: `n8n actualizado a 3.7.4.
 
-The new **Connect Local Services** action connects n8n to Strata, llama.cpp, vLLM, Ollama or SearXNG on the same server and creates the n8n credentials for you, with no address or API key to type.`,
-    es_ES: `**Webhooks en una dirección propia**
+**Novedades**
 
-n8n estrena una interfaz de **Webhooks** junto a la Interfaz web. Sirve webhooks de producción y nada más — sin editor, sin pantalla de inicio de sesión y sin API REST — así que puedes dar un dominio público a Webhooks y dejar la Interfaz web privada.
+- Los agentes de n8n pueden usar modelos de Ollama
+- Las barreras de seguridad pueden revisar la entrada de un modelo, su salida o ambas
+- La configuración del flujo de trabajo se agrupa en secciones
 
-Conviene saberlo antes de publicar una:
+**Correcciones**
 
-- Un dominio expone **todos** los webhooks de producción activos, no solo el flujo de trabajo que tenías en mente. Cada ruta es una credencial por su cuenta.
-- **No cambia nada hasta que tú actúes.** La interfaz es inaccesible desde fuera hasta que añadas una dirección, y n8n seguirá anunciando sus webhooks en la dirección de la Interfaz web hasta que ejecutes **Establecer URL de Webhooks**. **Borrar URL de Webhooks** lo deshace.
-- **Las URL de webhook existentes siguen funcionando.** n8n empareja un webhook entrante por ruta y método, nunca por host, así que añadir una interfaz no mueve ni vuelve a registrar nada.
+- Un webhook recibe respuesta cuando su flujo de trabajo falla antes de empezar
+- Las subidas de formularios demasiado grandes muestran un error en el formulario
+- Los flujos de trabajo programados inician su siguiente ejecución pendiente en cuanto termina la anterior
+- Corrige el registro de webhooks de Formstack Trigger
 
-El listener de Webhooks permite solo \`/webhook/\` y responde todo lo demás con un 404 vacío. Admite 10 peticiones por segundo por cliente con una ráfaga de 20, y rechaza un cuerpo mayor que 16.000.000 de bytes.
+[Notas de la versión completas](https://github.com/n8n-io/n8n/releases/tag/n8n%403.7.4)`,
+    de_DE: `n8n auf 3.7.4 aktualisiert.
 
-**Servidores de modelos locales y búsqueda web**
+**Neuerungen**
 
-La nueva acción **Conectar servicios locales** conecta n8n a Strata, llama.cpp, vLLM, Ollama o SearXNG en el mismo servidor y crea las credenciales de n8n por ti, sin escribir ninguna dirección ni clave de API.`,
-    de_DE: `**Webhooks auf einer eigenen Adresse**
+- n8n-Agenten können Ollama-Modelle verwenden
+- Guardrails können die Eingabe eines Modells, seine Ausgabe oder beides prüfen
+- Die Workflow-Einstellungen sind in Abschnitte gegliedert
 
-n8n erhält neben der Web UI eine Schnittstelle **Webhooks**. Sie bedient Produktiv-Webhooks und sonst nichts — keinen Editor, keine Anmeldeseite, keine REST-API — sodass eine öffentliche Domain den Webhooks zugeordnet werden kann, während die Web UI privat bleibt.
+**Fehlerbehebungen**
 
-Das sollten Sie vor der Veröffentlichung wissen:
+- Ein Webhook erhält eine Antwort, wenn sein Workflow vor dem Start fehlschlägt
+- Zu große Formular-Uploads zeigen einen Fehler im Formular an
+- Geplante Workflows starten ihren nächsten fälligen Lauf, sobald der vorherige endet
+- Behebt die Webhook-Registrierung von Formstack Trigger
 
-- Eine Domain stellt **jeden** aktiven Produktiv-Webhook offen dar, nicht nur den Workflow, den Sie im Sinn hatten. Jeder Pfad ist eine eigene Zugangsangabe.
-- **Es ändert sich nichts, bis Sie selbst handeln.** Die Schnittstelle ist von außen nicht erreichbar, bis Sie eine Adresse hinzufügen, und n8n bietet seine Webhooks weiterhin über die Web-UI-Adresse an, bis Sie **Webhooks-URL festlegen** ausführen. **Webhooks-URL löschen** macht die Wahl rückgängig.
-- **Bestehende Webhook-URLs funktionieren weiter.** n8n ordnet einen eingehenden Webhook nach Pfad und Methode zu, nie nach Host; das Hinzufügen einer Schnittstelle verschiebt und registriert also nichts neu.
+[Vollständige Versionshinweise](https://github.com/n8n-io/n8n/releases/tag/n8n%403.7.4)`,
+    pl_PL: `Zaktualizowano n8n do wersji 3.7.4.
 
-Der Webhooks-Listener lässt nur \`/webhook/\` zu und antwortet auf alles andere mit einem leeren 404. Er gestattet jedem Client 10 Anfragen pro Sekunde mit einem Burst von 20 und weist einen Körper über 16.000.000 Bytes zurück.
+**Nowości**
 
-**Lokale Modellserver und Websuche**
+- Agenci n8n mogą korzystać z modeli Ollama
+- Zabezpieczenia (guardrails) mogą sprawdzać wejście modelu, jego wyjście lub oba
+- Ustawienia przepływu pracy są pogrupowane w sekcje
 
-Die neue Aktion **Lokale Dienste verbinden** verbindet n8n mit Strata, llama.cpp, vLLM, Ollama oder SearXNG auf demselben Server und legt die n8n-Zugangsdaten für Sie an, ohne dass Sie eine Adresse oder einen API-Schlüssel eingeben müssen.`,
-    pl_PL: `**Webhoki na własnym adresie**
+**Poprawki**
 
-n8n zyskuje interfejs **Webhooks** obok Interfejsu webowego. Obsługuje produkcyjne webhoki i nic więcej — bez edytora, bez ekranu logowania i bez API REST — więc publicznej domenie można przypisać Webhooks, a Interfejs web pozostanie prywatny.
+- Webhook otrzymuje odpowiedź, gdy jego przepływ pracy zawiedzie przed startem
+- Zbyt duże pliki przesyłane w formularzu pokazują błąd w formularzu
+- Zaplanowane przepływy pracy uruchamiają kolejne zaległe wykonanie zaraz po zakończeniu poprzedniego
+- Naprawia rejestrację webhooków w Formstack Trigger
 
-Warto to wiedzieć, zanim opublikujesz taki adres:
+[Pełne informacje o wydaniu](https://github.com/n8n-io/n8n/releases/tag/n8n%403.7.4)`,
+    fr_FR: `n8n mis à jour vers 3.7.4.
 
-- Domena eksponuje **wszystkie** aktywne produkcyjne webhoki, nie tylko przepływ pracy, o którym myślałeś. Każdy adres to osobne poświadczenie.
-- **Nic nie zmienia się, dopóki sam tego nie zrobisz.** Interfejs jest niedostępny z zewnątrz, dopóki nie dodasz adresu, a n8n będzie nadal ogłaszać swoje webhoki na adresie Interfejsu webowego, dopóki nie uruchomisz **Ustaw adres URL Webhooks**. **Wyczyść adres URL Webhooks** cofa ten wybór.
-- **Istniejące adresy URL webhooków nadal działają.** n8n dopasowuje przychodzący webhook według ścieżki i metody, nigdy według hosta, więc dodanie interfejsu niczego nie przenosi i nie rejestruje ponownie.
+**Nouveautés**
 
-Nasłuch Webhooks zezwala tylko na \`/webhook/\` i odpowiada na wszystko inne pustym 404. Przyjmuje 10 żądań na sekundę na klienta, dopuszczając krótką serię 20, i odrzuca żądanie o body większym niż 16 000 000 bajtów.
+- Les agents n8n peuvent utiliser des modèles Ollama
+- Les garde-fous peuvent vérifier l'entrée d'un modèle, sa sortie ou les deux
+- Les paramètres du flux de travail sont regroupés en sections
 
-**Lokalne serwery modeli i wyszukiwanie w sieci**
+**Corrections**
 
-Nowa akcja **Połącz usługi lokalne** łączy n8n ze Strata, llama.cpp, vLLM, Ollama lub SearXNG na tym samym serwerze i tworzy poświadczenia n8n bez wpisywania adresu ani klucza API.`,
-    fr_FR: `**Des webhooks sur une adresse qui leur est propre**
+- Un webhook reçoit une réponse lorsque son flux de travail échoue avant de démarrer
+- Les envois de formulaire trop volumineux affichent une erreur dans le formulaire
+- Les flux de travail planifiés lancent leur prochaine exécution due dès la fin de la précédente
+- Corrige l'enregistrement des webhooks de Formstack Trigger
 
-n8n gagne une interface **Webhooks** à côté de l'Interface web. Elle sert les webhooks de production et rien d'autre — ni éditeur, ni page de connexion, ni API REST — vous pouvez donc donner un domaine public aux Webhooks tout en gardant l'Interface web privée.
-
-À savoir avant d'en publier un :
-
-- Un domaine expose **tous** les webhooks de production actifs, pas seulement le flux de travail que vous aviez en tête. Chaque chemin est un identifiant à part entière.
-- **Rien ne change tant que vous n'agissez pas.** L'interface est inaccessible de l'extérieur tant que vous n'avez pas ajouté d'adresse, et n8n continue d'annoncer ses webhooks sur l'adresse de l'Interface web tant que vous n'avez pas exécuté **Définir l'URL Webhooks**. **Effacer l'URL Webhooks** annule ce choix.
-- **Les URL de webhook existantes continuent de fonctionner.** n8n associe un webhook entrant par chemin et méthode, jamais par hôte ; ajouter une interface ne déplace et ne réenregistre rien.
-
-L'écouteur Webhooks n'autorise que \`/webhook/\` et répond à tout le reste par un 404 vide. Il autorise 10 requêtes par seconde et par client avec une rafale de 20, et refuse un corps dépassant 16 000 000 d'octets.
-
-**Serveurs de modèles locaux et recherche web**
-
-La nouvelle action **Connecter des services locaux** connecte n8n à Strata, llama.cpp, vLLM, Ollama ou SearXNG sur le même serveur et crée les identifiants n8n pour vous, sans adresse ni clé API à saisir.`,
+[Notes de version complètes](https://github.com/n8n-io/n8n/releases/tag/n8n%403.7.4)`,
   },
   migrations: {
     // No data conversion: `webhooksUrl` is optional in the config model and
