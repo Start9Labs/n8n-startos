@@ -1,9 +1,9 @@
 import { IMPOSSIBLE, VersionInfo } from '@start9labs/start-sdk'
 
 export const current = VersionInfo.of({
-  version: '3.7.4:0',
+  version: '3.7.5:0',
   releaseNotes: {
-    en_US: `Updated n8n to 3.7.4.
+    en_US: `Updated n8n to 3.7.5.
 
 **Features**
 
@@ -17,9 +17,10 @@ export const current = VersionInfo.of({
 - Form uploads that are too large show an error in the form
 - Scheduled workflows start their next due run as soon as the previous one ends
 - Fixes webhook registration for the Formstack Trigger
+- Execution data is shown when a sub-workflow uses a credential from a team project
 
-[Full release notes](https://github.com/n8n-io/n8n/releases/tag/n8n%403.7.4)`,
-    es_ES: `n8n actualizado a 3.7.4.
+Full release notes: [3.7.5](https://github.com/n8n-io/n8n/releases/tag/n8n%403.7.5) · [3.7.4](https://github.com/n8n-io/n8n/releases/tag/n8n%403.7.4)`,
+    es_ES: `n8n actualizado a 3.7.5.
 
 **Novedades**
 
@@ -33,9 +34,10 @@ export const current = VersionInfo.of({
 - Las subidas de formularios demasiado grandes muestran un error en el formulario
 - Los flujos de trabajo programados inician su siguiente ejecución pendiente en cuanto termina la anterior
 - Corrige el registro de webhooks de Formstack Trigger
+- Los datos de ejecución se muestran cuando un subflujo usa una credencial de un proyecto de equipo
 
-[Notas de la versión completas](https://github.com/n8n-io/n8n/releases/tag/n8n%403.7.4)`,
-    de_DE: `n8n auf 3.7.4 aktualisiert.
+Notas de la versión completas: [3.7.5](https://github.com/n8n-io/n8n/releases/tag/n8n%403.7.5) · [3.7.4](https://github.com/n8n-io/n8n/releases/tag/n8n%403.7.4)`,
+    de_DE: `n8n auf 3.7.5 aktualisiert.
 
 **Neuerungen**
 
@@ -49,9 +51,10 @@ export const current = VersionInfo.of({
 - Zu große Formular-Uploads zeigen einen Fehler im Formular an
 - Geplante Workflows starten ihren nächsten fälligen Lauf, sobald der vorherige endet
 - Behebt die Webhook-Registrierung von Formstack Trigger
+- Ausführungsdaten werden angezeigt, wenn ein Sub-Workflow Zugangsdaten aus einem Teamprojekt verwendet
 
-[Vollständige Versionshinweise](https://github.com/n8n-io/n8n/releases/tag/n8n%403.7.4)`,
-    pl_PL: `Zaktualizowano n8n do wersji 3.7.4.
+Vollständige Versionshinweise: [3.7.5](https://github.com/n8n-io/n8n/releases/tag/n8n%403.7.5) · [3.7.4](https://github.com/n8n-io/n8n/releases/tag/n8n%403.7.4)`,
+    pl_PL: `Zaktualizowano n8n do wersji 3.7.5.
 
 **Nowości**
 
@@ -65,9 +68,10 @@ export const current = VersionInfo.of({
 - Zbyt duże pliki przesyłane w formularzu pokazują błąd w formularzu
 - Zaplanowane przepływy pracy uruchamiają kolejne zaległe wykonanie zaraz po zakończeniu poprzedniego
 - Naprawia rejestrację webhooków w Formstack Trigger
+- Dane wykonania są widoczne, gdy podprzepływ używa poświadczeń z projektu zespołowego
 
-[Pełne informacje o wydaniu](https://github.com/n8n-io/n8n/releases/tag/n8n%403.7.4)`,
-    fr_FR: `n8n mis à jour vers 3.7.4.
+Pełne informacje o wydaniu: [3.7.5](https://github.com/n8n-io/n8n/releases/tag/n8n%403.7.5) · [3.7.4](https://github.com/n8n-io/n8n/releases/tag/n8n%403.7.4)`,
+    fr_FR: `n8n mis à jour vers 3.7.5.
 
 **Nouveautés**
 
@@ -81,8 +85,9 @@ export const current = VersionInfo.of({
 - Les envois de formulaire trop volumineux affichent une erreur dans le formulaire
 - Les flux de travail planifiés lancent leur prochaine exécution due dès la fin de la précédente
 - Corrige l'enregistrement des webhooks de Formstack Trigger
+- Les données d'exécution s'affichent lorsqu'un sous-workflow utilise un identifiant d'un projet d'équipe
 
-[Notes de version complètes](https://github.com/n8n-io/n8n/releases/tag/n8n%403.7.4)`,
+Notes de version complètes: [3.7.5](https://github.com/n8n-io/n8n/releases/tag/n8n%403.7.5) · [3.7.4](https://github.com/n8n-io/n8n/releases/tag/n8n%403.7.4)`,
   },
   migrations: {
     // No data conversion: `webhooksUrl` is optional in the config model and
