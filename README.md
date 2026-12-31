@@ -35,11 +35,11 @@
 
 ## Image and Container Runtime
 
-Two images. n8n's upstream image is built through the root `Dockerfile`: a temporary layer that replaces its CA store with a fixed Alpine bundle and sets `NODE_OPTIONS=--use-openssl-ca`. It comes out once upstream ships an image with a fixed store. The Webhooks listener runs the official nginx image, pinned by digest.
+Two images. n8n runs its upstream image unmodified. The Webhooks listener runs the official nginx image, pinned by digest.
 
 | Property      | `n8n`                      | `webhooks-proxy`                  |
 | ------------- | -------------------------- | --------------------------------- |
-| Image         | `n8nio/n8n` + `Dockerfile` | `nginx:1.30.9-alpine` (by digest) |
+| Image         | `n8nio/n8n`                | `nginx:1.30.9-alpine` (by digest) |
 | Architectures | x86_64, aarch64            | x86_64, aarch64                   |
 | Command       | The image's own entrypoint | `nginx -g 'daemon off;'`          |
 
