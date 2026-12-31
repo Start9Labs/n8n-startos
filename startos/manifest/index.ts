@@ -14,7 +14,9 @@ export const manifest = setupManifest({
   images: {
     n8n: {
       source: {
-        dockerTag: 'n8nio/n8n:3.7.9',
+        // System and bundled CA stores exclude emSign ECC Root CA - G3.
+        dockerTag:
+          'n8nio/n8n:3.7.9@sha256:99c1425f3661ec39acabcb81d0155957a928e4b56a484c29cf15272bb1153bdc',
       },
       arch: ['x86_64', 'aarch64'],
     },
